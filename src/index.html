@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang='ja'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width,initial-scale=1'>
+  <title>単純支持梁の反力と断面力</title>
+  <link rel='stylesheet' href='./style.css'>
+</head>
+<body>
+<main>
+  <header class='mast'><h1>単純支持梁の反力と断面力</h1><p>左端のピン A を原点とし、右端のローラー B までの距離を x で表します。</p></header>
+  <div class='layout'>
+    <div class='side'>
+      <section class='panel' aria-labelledby='input-heading'>
+        <div class='heading'><h2 id='input-heading'>梁と荷重</h2><button id='reset' type='button'>例題に戻す</button></div>
+        <div class='fields'>
+          <label for='span'>支間 L <small>m</small><input id='span' type='number' min='0' step='any' value='6' required></label>
+          <label for='position'>載荷位置 a <small>m</small><input id='position' type='number' min='0' step='any' value='2' required></label>
+          <label for='point-load'>集中荷重 P <small>kN</small><input id='point-load' type='number' min='0' step='any' value='12' required></label>
+          <label for='distributed'>等分布荷重 w <small>kN/m</small><input id='distributed' type='number' min='0' step='any' value='3' required></label>
+        </div>
+        <p class='note'>荷重は下向き。w は全長に作用し、自重は w に入力した分だけ含みます。</p>
+        <p id='status' role='status' aria-atomic='true'>読み込み中</p>
+      </section>
+      <section class='panel' aria-labelledby='result-heading'>
+        <h2 id='result-heading'>支点反力と最大曲げモーメント</h2>
+        <dl class='results'>
+          <div><dt>A の鉛直反力 R<sub>A</sub></dt><dd id='reaction-a'>—</dd></div>
+          <div><dt>B の鉛直反力 R<sub>B</sub></dt><dd id='reaction-b'>—</dd></div>
+          <div class='peak'><dt>最大値 M<sub>max</sub></dt><dd id='max-moment'>—</dd></div>
+          <div><dt>最大となる位置 x</dt><dd id='max-location'>—</dd></div>
+        </dl>
+        <p class='note'>反力は上向きが正。水平荷重がないため A の水平反力は 0 kN です。</p>
+      </section>
+    </div>
+    <section class='panel diagrams' aria-labelledby='diagram-heading'>
+      <div class='heading'><h2 id='diagram-heading'>荷重と断面力の分布</h2><span class='unit'>共通座標 x [m]</span></div>
+      <p id='plot-empty'>計算できる値を入力すると図が表示されます。</p>
+      <div id='plots' hidden>
+        <figure><figcaption>自由物体図 <small>太矢印 P ／ 連続する細矢印 w</small></figcaption><svg id='fbd' height='130' role='img' aria-labelledby='fbd-title fbd-desc'></svg></figure>
+        <figure><figcaption>せん断力 V <small>kN</small></figcaption><svg id='shear' height='113' role='img' aria-labelledby='shear-title shear-desc'></svg></figure>
+        <figure><figcaption>曲げモーメント M <small>kN·m ／ 正曲げを上側に表示</small></figcaption><svg id='moment' height='107' role='img' aria-labelledby='moment-title moment-desc'></svg></figure>
+      </div>
+      <div class='probe-box'>
+        <div class='heading'><label for='probe'>検査断面 x <output id='probe-x' for='probe'>—</output></label><button id='at-load' type='button' disabled>a に合わせる</button></div>
+        <input id='probe' type='range' min='0' max='6' step='any' value='2' disabled aria-describedby='probe-help'>
+        <p class='hint' id='probe-help'>図の破線が検査断面です。矢印キーで移動できます。</p>
+        <dl class='probe-values'><div><dt>V(x−) <small>左側</small></dt><dd id='probe-shear-left'>—</dd></div><div><dt>V(x+) <small>右側</small></dt><dd id='probe-shear-right'>—</dd></div><div><dt>M(x)</dt><dd id='probe-moment'>—</dd></div></dl>
+      </div>
+    </section>
+  </div>
+  <details class='guide'><summary>つり合い式と図の読み方</summary><div>
+    <p>鉛直方向のつり合いは R<sub>A</sub> + R<sub>B</sub> = P + wL。A まわりでは R<sub>B</sub>L = Pa + (wL)(L/2) です。自由物体図に描いた反力と照合してください。</p>
+    <p>下縁が引張になる正曲げを正とします。M 図の傾きが V、集中荷重の直前から直後への V の変化は −P です。M は集中荷重の位置でも連続し、両支点で 0 kN·m になります。</p>
+    <p>支点では梁の内側だけを読みます。支点に重なる荷重も反力に含めます。この平面静力学モデルの対象は反力と断面力です。強度・材料・たわみ・構造安全性の判定は対象外です。</p>
+  </div></details>
+  <noscript>計算と作図には JavaScript を有効にしてください。</noscript>
+</main>
+<script type='module'>
+  try {
+    for (const src of ['./model.mjs', './main.mjs']) {
+      if (location.protocol === 'file:') {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.onload = resolve;
+          script.onerror = reject;
+          script.src = src;
+          document.head.append(script);
+        });
+      } else {
+        await import(src);
+      }
+    }
+  } catch {
+    document.getElementById('status').textContent = '読み込めません。4 ファイルが同じフォルダーにあるか確認してください。';
+  }
+</script>
+</body>
+</html>
