@@ -66,7 +66,7 @@
   function freeBody(g) {
     const { L, P, a, w, RA, RB } = beam;
     const { width, left, right, px } = g;
-    const s = canvas('fbd', width, '梁の自由物体図', `左端 A はピン、右端 B はローラー。P=${P} kN、a=${a} m、全長の w=${w} kN/m。上向き反力は A が ${RA} kN、B が ${RB} kN。`);
+    const s = canvas('fbd', width, '梁の自由物体図', `左端 A はピン、右端 B はローラー。P=${P} kN、a=${a} m、全長の w=${w} kN/m。上向き反力は A が ${RA} kN、B が ${RB} kN。梁の下の破線は検査断面 x=${distance(x)} m。`);
     if (w > 0) {
       line(s, left, 38, right, 38, 'distributed');
       const count = Math.max(3, Math.floor((right-left)/27));
@@ -84,8 +84,13 @@
       line(s, p-12, floor, p+12, floor, 'support');
       for (const offset of [-7,0,7]) line(s, p+offset, floor, p+offset-4, floor+4, 'support');
       if (force > 0) arrow(s, p, 112, floor+7, 6, 'reaction');
-      label(s, p, 126, name);
+      label(s, roller ? p+8 : p-8, 126, name, roller ? 'start' : 'end');
     }
+    const sectionX = px(x);
+    const nearSupport = Math.min(sectionX-left, right-sectionX) < 17;
+    // At a support, start below the reaction arrow so both symbols stay legible.
+    line(s, sectionX, nearSupport ? 115 : 67, sectionX, 126, 'guide-line');
+    line(s, sectionX-4, 126, sectionX+4, 126, 'section-cap');
   }
   function axes(s, g, base, top, bottom, textY) {
     const { left, right, px } = g;
@@ -112,14 +117,27 @@
     const px = u => left+(u/L)*(right-left);
     const g = { width, left, right, px };
     freeBody(g);
-    const v = canvas('shear', width, 'せん断力図', '各区間は直線です。梁内の集中荷重位置で左右の値を鉛直線で結びます。破線は検査断面です。');
+    const v = canvas('shear', width, 'せん断力図', '各区間は直線です。梁内の集中荷重点では線を分け、直前の値を左側欄、直後の値を右側欄で読みます。破線は検査断面です。');
     axes(v,g,48,9,87,106);
     const vy = val => scale ? 48-34*(val/scale) : 48;
     if (scale) { label(v,left-5,18,fmt(scale),'end'); label(v,left-5,86,fmt(-scale),'end'); }
     let vd = '';
-    for (const t of segments) vd += `${vd ? 'L' : 'M'} ${px(t.start)} ${vy(t.v0)} L ${px(t.end)} ${vy(t.v1)} `;
+    for (const t of segments) vd += `M ${px(t.start)} ${vy(t.v0)} L ${px(t.end)} ${vy(t.v1)} `;
     path(v,vd,'curve');
-    const m = canvas('moment', width, '曲げモーメント図', `両支点でゼロ。最大 ${fmt(maxMoment)} kN·m、${maxLocation === null ? '全区間で同じ値' : `x=${distance(maxLocation)} m`}。破線は検査断面です。`);
+    let jump = '';
+    if (beam.P > 0 && x === beam.a && x > 0 && x < L) {
+      const limits = beam.at(x);
+      const before = vy(limits.left), after = vy(limits.right);
+      jump = 'compact';
+      if (Math.abs(after-before) >= 14) {
+        const p = px(x);
+        svgNode(v, 'rect', { x:p-4, y:before-4, width:8, height:8, class:'limit-mark' });
+        path(v, `M ${p} ${after-6} l 5 9 h -10 Z`, 'limit-mark');
+        jump = 'pair';
+      }
+    }
+    el('plots').dataset.jump = jump;
+    const m = canvas('moment', width, '曲げモーメント図', `両支点でゼロ。最大 ${fmt(maxMoment)} kN·m、${maxLocation === null ? '全区間で同じ値' : `白丸は最大位置 x=${distance(maxLocation)} m`}。破線は検査断面です。`);
     axes(m,g,80,9,80,100);
     const my = ratio => 80-64*ratio;
     if (maxMoment) label(m,left-5,20,fmt(maxMoment),'end');
@@ -132,6 +150,7 @@
       md += ` Q ${(p0+p1)/2} ${my(control)} ${p1} ${my(y1)}`;
     }
     path(m,md,'curve');
+    el('peak-key').hidden = maxLocation === null;
     if (maxLocation !== null) svgNode(m,'circle',{ cx:px(maxLocation), cy:my(1), r:3.5, class:'peak-dot' });
   }
 
@@ -140,7 +159,13 @@
       const values = beam.at(next);
       x = next; followsLoad = follow;
       probe.value = String(x); probe.setAttribute('aria-valuetext', `${x} m`);
-      show('probe-x', `${distance(x)} m`); el('probe-x').title = `${x} m`;
+      const { P, a, L } = beam;
+      const shownX = distance(x);
+      const sameLabel = P !== 0 && a > 0 && a < L && x !== a && shownX === distance(a);
+      const readout = el('probe-x');
+      readout.textContent = sameLabel ? `${x} m（a の${x < a ? '左' : '右'}）` : `${shownX} m`;
+      readout.style.overflowWrap = sameLabel ? 'anywhere' : '';
+      readout.title = `${x} m`;
       show('probe-shear-left', values.left ?? '梁外', 'kN');
       show('probe-shear-right', values.right ?? '梁外', 'kN');
       show('probe-moment', values.moment, 'kN·m');
