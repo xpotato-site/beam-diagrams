@@ -38,14 +38,14 @@
       <p id='plot-empty'>計算できる値を入力すると図が表示されます。</p>
       <div id='plots' hidden>
         <figure><figcaption>自由物体図 <small>太矢印 P ／ 連続する細矢印 w</small></figcaption><svg id='fbd' height='130' role='img' aria-labelledby='fbd-title fbd-desc'></svg></figure>
-        <figure><figcaption>せん断力 V <small>kN</small></figcaption><svg id='shear' height='113' role='img' aria-labelledby='shear-title shear-desc'></svg></figure>
-        <figure><figcaption>曲げモーメント M <small>kN·m ／ 正曲げを上側に表示</small></figcaption><svg id='moment' height='107' role='img' aria-labelledby='moment-title moment-desc'></svg></figure>
+        <figure><figcaption>せん断力 V <small>kN<span class='limit-pair'> ／ ■ 直前　▲ 直後</span><span class='limit-compact'> ／ 段差が小さいため左右欄を参照</span></small></figcaption><svg id='shear' height='113' role='img' aria-labelledby='shear-title shear-desc'></svg></figure>
+        <figure><figcaption>曲げモーメント M <small>kN·m ／ 正曲げは上<span id='peak-key' hidden>・○ 最大</span></small></figcaption><svg id='moment' height='107' role='img' aria-labelledby='moment-title moment-desc'></svg></figure>
       </div>
       <div class='probe-box'>
         <div class='heading'><label for='probe'>検査断面 x <output id='probe-x' for='probe'>—</output></label><button id='at-load' type='button' disabled>a に合わせる</button></div>
         <input id='probe' type='range' min='0' max='6' step='any' value='2' disabled aria-describedby='probe-help'>
-        <p class='hint' id='probe-help'>図の破線が検査断面です。矢印キーで移動できます。</p>
-        <dl class='probe-values'><div><dt>V(x−) <small>左側</small></dt><dd id='probe-shear-left'>—</dd></div><div><dt>V(x+) <small>右側</small></dt><dd id='probe-shear-right'>—</dd></div><div><dt>M(x)</dt><dd id='probe-moment'>—</dd></div></dl>
+        <p class='hint' id='probe-help'>3図の破線が検査断面です。矢印キーで移動できます。</p>
+        <dl class='probe-values'><div><dt>V(x−) <small><span class='limit-pair' aria-hidden='true'>■ </span>左側</small></dt><dd id='probe-shear-left'>—</dd></div><div><dt>V(x+) <small><span class='limit-pair' aria-hidden='true'>▲ </span>右側</small></dt><dd id='probe-shear-right'>—</dd></div><div><dt>M(x)</dt><dd id='probe-moment'>—</dd></div></dl>
       </div>
     </section>
   </div>
